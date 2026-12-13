@@ -1,0 +1,21 @@
+import jwt from "jsonwebtoken";
+import multer from "multer";
+import User from "../models/User.js";
+export const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
+export const protect = async (req, res, next) => {
+  try {
+    const token = req.headers.authorization?.split(" ")[1];
+    if (!token) return res.status(401).json({ message: "Not authenticated" });
+    const { id } = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findOne({ _id: id, isDeleted: false });
+    if (!user) return res.status(401).json({ message: "Account not found" });
+    req.user = user; next();
+  } catch { res.status(401).json({ message: "Invalid or expired token" }); }
+};
+export const allow = (...roles) => (req, res, next) => roles.includes(req.user.role) ? next() : res.status(403).json({ message: "Forbidden" });
+
+
+export const requireLiveness = (req, res, next) =>
+  req.user.livenessVerified
+    ? next()
+    : res.status(403).json({ message: "Complete the face liveness check first", code: "LIVENESS_REQUIRED" });

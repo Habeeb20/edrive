@@ -3,7 +3,9 @@
 import { Router } from "express";
 import { Truck, Rental, RentalMessage } from "../models/Fleet.js";
 import { protect, allow, requireLiveness } from "../middleware/index.js";
+import User from "../models/User.js";
 import { notify } from "../services/notify.js";
+import { sendMail } from "../config/index.js";
 import { PROFILE_FIELDS } from "../services/profileFields.js";
 import { emitUser } from "../socket/index.js";
 import { bad, today, parseDay, validateWindow, priceRental, isAvailable, countDays } from "../services/rental.js";
@@ -18,6 +20,27 @@ const wrap = (fn) => async (req, res) => {
   try { await fn(req, res); } catch (e) { res.status(e.status || 400).json({ message: e.message }); }
 };
 const naira = (n) => `₦${Number(n || 0).toLocaleString()}`;
+const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/** Email, so an owner who is offline still hears about a new request. Never blocks or fails the booking. */
+const emailOwner = async (rental, renter, truck) => {
+  try {
+    const owner = await User.findById(rental.owner).select("email firstName");
+    if (!owner?.email) return;
+    const base = (process.env.CLIENT_URL || "").split(",")[0].trim().replace(/\/$/, "");
+    const p = rental.pricing, instant = rental.status === "approved";
+    await sendMail(owner.email, instant ? `New booking: ${truck.title}` : `New rental request: ${truck.title}`, `
+      <h2>Hi ${esc(owner.firstName)},</h2>
+      <p><b>${esc(renter.firstName)} ${esc(renter.lastName)}</b> ${instant ? "booked" : "wants to rent"} <b>${esc(truck.title)}</b>.</p>
+      <ul>
+        <li>Dates: ${rental.start.toISOString().slice(0, 10)} to ${rental.end.toISOString().slice(0, 10)} (${p.days} day${p.days > 1 ? "s" : ""})</li>
+        <li>Total: ${naira(p.total)}${p.deposit ? ` plus a ${naira(p.deposit)} deposit` : ""}</li>
+        <li>Driver: ${rental.withDriver ? "requested" : "self-drive"} · Payment: ${esc(rental.paymentMethod)}</li>
+        ${rental.purpose ? `<li>Purpose: ${esc(rental.purpose)}</li>` : ""}
+      </ul>
+      <p><a href="${base}/dashboard?tab=requests&open=${rental.id}">Review the request and the renter's profile</a></p>`);
+  } catch (e) { console.error("[rental email]", e.message); }
+};
 
 /** Tell both people (real time) that something changed; the screens re-fetch. */
 const push = (rental, event = "rental:updated", extra = {}) =>
@@ -89,6 +112,7 @@ router.post("/", allow("client"), requireLiveness, wrap(async (req, res) => {
   if (rental.status === "approved") await declineClashes(rental);
 
   push(rental, "rental:requested");
+  emailOwner(rental, req.user, truck);
   notify(truck.owner, "rental", rental.status === "approved" ? "New booking" : "New rental request",
     `${req.user.firstName} wants ${truck.title} for ${days} day${days > 1 ? "s" : ""} (${naira(rental.pricing.total)})`, { rentalId: rental.id });
   notify(req.user._id, "rental", rental.status === "approved" ? "Booking confirmed" : "Request sent", `${truck.title}: ${rental.status === "approved" ? "the owner's approval was automatic." : "waiting for the owner."}`, { rentalId: rental.id });
@@ -102,7 +126,7 @@ router.get("/", wrap(async (req, res) => {
   const limit = Math.min(30, Number(req.query.limit) || 15), page = Math.max(1, Number(req.query.page) || 1);
 
   const [rentals, total, grouped] = await Promise.all([
-    Rental.find(filter).sort("-createdAt").skip((page - 1) * limit).limit(limit).populate(other, "firstName lastName profilePicture ratings"),
+    Rental.find(filter).sort("-createdAt").skip((page - 1) * limit).limit(limit).populate(other, "firstName lastName profilePicture ratings completedTrips livenessVerified"),
     Rental.countDocuments(filter),
     Rental.aggregate([{ $match: mine }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
   ]);

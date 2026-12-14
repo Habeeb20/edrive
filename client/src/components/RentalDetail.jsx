@@ -94,7 +94,7 @@ export default function RentalDetail({ rentalId, role, onClose, onChanged }) {
             )}
 
             {/* ---- the other person ---- */}
-            {other && <Section title={isOwner ? "Renter" : "Truck owner"}><PartyCard person={other} role="owner" /></Section>}
+            {other && <Section title={isOwner ? "Renter" : "Truck owner"}><PartyCard person={other} role={isOwner ? "client" : "owner"} /></Section>}
 
             {/* ---- truck and dates ---- */}
             <Section title="Truck">

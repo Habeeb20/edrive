@@ -11,6 +11,7 @@ import Rentals from "./Rental.jsx";
 import MyTrucks from "./MyTrucks.jsx";
 import TruckBrowse from "./TruckBrowse.jsx";
 import AdminTrucks from "./admin/AdminTrucks.jsx";
+import Overview from "./Overview.jsx";
 export { Profile };
 
 /* ---------- Overview ---------- */
@@ -22,48 +23,7 @@ const GREETINGS = {
   admin: "Platform overview.",
 };
 
-export const Overview = () => {
-  const { user } = useAuth();
-
-  return (
-    <div className="space-y-6">
-      <div className="relative overflow-hidden rounded-3xl bg-brand-900 p-8 text-white">
-        <Car
-          size={140}
-          className="absolute -bottom-6 -right-6 text-brand-700/60"
-        />
-        <h2 className="text-3xl font-extrabold">Hi {user.firstName}</h2>
-        <p className="mt-1 text-brand-100">{GREETINGS[user.role]}</p>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card title="Loyalty points" icon={Gift}>
-          <p className="text-3xl font-extrabold text-brand-700">
-            {user.loyaltyPoints}
-          </p>
-        </Card>
-
-        <Card title="Account" icon={ShieldCheck}>
-          <p className="text-sm text-slate-600">
-            {user.role === "driver"
-              ? user.verified
-                ? "Verified driver"
-                : "Verification pending"
-              : "Email verified"}
-          </p>
-        </Card>
-
-        <Card title="Face check" icon={Camera}>
-          <p className="text-sm text-slate-600">
-            {user.livenessVerified
-              ? "Completed"
-              : "Not done yet. Do it in Profile."}
-          </p>
-        </Card>
-      </div>
-    </div>
-  );
-};
+export const Overviews = () => <Overview />;
 
 /* ---------- Tabs ---------- */
 

@@ -18,6 +18,7 @@ import commission from "./routes/commission.routes.js";
 import trips from "./routes/trips.routes.js";
 import trucks from "./routes/trucks.routes.js"
 import rentals from "./routes/rentals.routes.js"
+import overview from "./routes/overview.routes.js";
 const app = express();
 const server = http.createServer(app);
 
@@ -39,6 +40,8 @@ app.use("/api/commission", commission);
 app.use("/api/trips", trips);
 app.use("/api/trucks", trucks)
 app.use("/api/rentals", rentals)
+
+app.use("/api/overview", overview);
 initSocket(server, origins);
 
 await connectDB();

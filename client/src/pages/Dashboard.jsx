@@ -14,7 +14,7 @@ import NotificationBell from "../components/NotificationBell.jsx";
 import ActiveRideDock from "../components/ActiveRideDock.jsx";
 import { useAuth } from "../App.jsx";
 
-import { Overview, Drivers, Referrals, Profile, Users } from "./Tabs.jsx";
+import { Overviews, Drivers, Referrals, Profile, Users } from "./Tabs.jsx";
 import BookRide from "./BookRide.jsx";
 import RideHistory from "./RideHistory.jsx";
 import DriverConsole from "./DriverConsole.jsx";
@@ -58,7 +58,7 @@ const TRUCK_RENTAL = G("truck-rental", "Truck rental", Truck, [
 
 const TABS = {
   client: [
-    T("overview", "Overview", LayoutDashboard, Overview),
+    T("overview", "Overview", LayoutDashboard, Overviews),
     G("rides", "Rides", Car, [
       T("book", "Book a ride", MapPin, BookRide),
       T("airport", "Airport pickup (choose state & airport)", Plane, AirportPickup),
@@ -68,7 +68,7 @@ const TABS = {
     ...common,
   ],
   driver: [
-    T("overview", "Overview", LayoutDashboard, Overview),
+    T("overview", "Overview", LayoutDashboard, Overviews),
     G("driving", "Driving", Navigation, [
       T("drive", "Go online & take rides", Navigation, DriverConsole),
       T("trips", "My trip history", History, RideHistory),
@@ -78,13 +78,13 @@ const TABS = {
     ...common,
   ],
   agent: [
-    T("overview", "Overview", LayoutDashboard, Overview),
+    T("overview", "Overview", LayoutDashboard, Overviews),
     T("drivers", "Drivers I onboarded", UsersIcon, Drivers),
     TRUCK_RENTAL,
     ...common,
   ],
   admin: [
-    T("overview", "Overview", LayoutDashboard, Overview),
+    T("overview", "Overview", LayoutDashboard, Overviews),
     G("approvals", "Approvals", ShieldCheck, [
       T("requests", "Driver ride-type approvals", ShieldCheck, AdminRequests),
       T("approvetrucks", "Truck listing approvals", Truck, AdminTrucks),

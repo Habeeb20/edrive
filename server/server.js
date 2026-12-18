@@ -19,6 +19,8 @@ import trips from "./routes/trips.routes.js";
 import trucks from "./routes/trucks.routes.js"
 import rentals from "./routes/rentals.routes.js"
 import overview from "./routes/overview.routes.js";
+import schedules from "./routes/schedules.routes.js";
+import students from "./routes/student.routes.js"
 const app = express();
 const server = http.createServer(app);
 
@@ -40,7 +42,8 @@ app.use("/api/commission", commission);
 app.use("/api/trips", trips);
 app.use("/api/trucks", trucks)
 app.use("/api/rentals", rentals)
-
+app.use("/api/student", students)
+app.use("/api/schedules", schedules);
 app.use("/api/overview", overview);
 initSocket(server, origins);
 

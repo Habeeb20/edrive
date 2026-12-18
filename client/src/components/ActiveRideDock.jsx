@@ -1,3 +1,6 @@
+
+
+
 // // client/src/components/ActiveRideDock.jsx : floating bottom-right card while a ride is active; lets the user reopen or cancel it from any tab
 // import { useCallback, useEffect, useState } from "react";
 // import { Car, Loader2 } from "lucide-react";
@@ -17,7 +20,7 @@
 //   const { user } = useAuth();
 //   const isClient = user.role === "client";
 //   const isDriver = user.role === "driver";
-//   const home = isClient ? "book" : "drive"; // tab where the live ride is shown
+//   const homes = isClient ? ["book", "airport"] : ["drive"]; // tabs where the live ride is already shown
 
 //   const [ride, setRide] = useState(null);
 //   const [confirming, setConfirming] = useState(false);
@@ -38,7 +41,7 @@
 //   }, [load, isClient, isDriver]);
 
 //   // Hide when the ride is already on screen, or when there is nothing to show (drivers only see confirmed rides)
-//   if (!ride || tab === home || !COPY[ride.status]) return null;
+//   if (!ride || homes.includes(tab) || !COPY[ride.status]) return null;
 //   if (isDriver && !["assigned", "in_progress"].includes(ride.status)) return null;
 
 //   const offers = ride.driverInteractions?.filter((i) => i.action !== "rejected").length || 0;
@@ -72,7 +75,7 @@
 //       {err && <p role="alert" className="mt-2 text-xs text-red-600">{err}</p>}
 
 //       <div className="mt-3 flex gap-2">
-//         <button className="btn flex-1 !py-2" onClick={() => goTo(home)}>{searching && offers ? "View offers" : "Open"}</button>
+//         <button className="btn flex-1 !py-2" onClick={() => goTo(ride.serviceType === "airport" ? "airport" : homes[0])}>{searching && offers ? "View offers" : "Open"}</button>
 //         {canCancel && !confirming && (
 //           <button className="btn-ghost flex-1 !py-2" onClick={() => setConfirming(true)}>Cancel</button>
 //         )}
@@ -83,6 +86,12 @@
 //     </aside>
 //   );
 // }
+
+
+
+
+
+
 
 
 
@@ -107,7 +116,7 @@ export default function ActiveRideDock({ tab, goTo }) {
   const { user } = useAuth();
   const isClient = user.role === "client";
   const isDriver = user.role === "driver";
-  const homes = isClient ? ["book", "airport"] : ["drive"]; // tabs where the live ride is already shown
+  const homes = isClient ? ["book", "airport", "student"] : ["drive"]; // tabs where the live ride is already shown
 
   const [ride, setRide] = useState(null);
   const [confirming, setConfirming] = useState(false);
@@ -162,7 +171,7 @@ export default function ActiveRideDock({ tab, goTo }) {
       {err && <p role="alert" className="mt-2 text-xs text-red-600">{err}</p>}
 
       <div className="mt-3 flex gap-2">
-        <button className="btn flex-1 !py-2" onClick={() => goTo(ride.serviceType === "airport" ? "airport" : homes[0])}>{searching && offers ? "View offers" : "Open"}</button>
+        <button className="btn flex-1 !py-2" onClick={() => goTo(ride.serviceType === "airport" ? "airport" : ride.isStudent ? "student" : homes[0])}>{searching && offers ? "View offers" : "Open"}</button>
         {canCancel && !confirming && (
           <button className="btn-ghost flex-1 !py-2" onClick={() => setConfirming(true)}>Cancel</button>
         )}

@@ -1,11 +1,13 @@
 // // client/src/pages/DriverConsole.jsx
 // import { useEffect, useState } from "react";
-// import { MapPin, RefreshCw, Users, Wallet } from "lucide-react";
+// import { MapPin, Plane, RefreshCw, Users, Wallet } from "lucide-react";
 // import { api } from "../api.js";
 // import { useAuth } from "../App.jsx";
 // import { useDriver } from "../context/DriverContext.jsx";
 // import { Field, Err } from "../components/ui.jsx";
 // import RideTrack from "../components/RideTrack.jsx";
+// import PartyCard from "../components/PartyCard.jsx";
+// import { ZoomPhoto } from "../components/PhotoViewer.jsx";
 
 // const RIDE_TYPES = ["economy", "premium", "shared"];
 
@@ -70,6 +72,7 @@
 //   if (!d.open) return "No open ride requests right now. New ones appear here instantly.";
 //   const parts = [];
 //   if (d.wrongType) parts.push(`${d.wrongType} need a ride type you are not approved for`);
+//   if (d.wrongRole) parts.push(`${d.wrongRole} are airport pickups (add the Airport role, and your airport base if you set one, in Profile)`);
 //   if (d.tooFar) parts.push(`${d.tooFar} are more than ${d.radiusKm} km from you`);
 //   return parts.length ? `${d.open} open request(s), but ${parts.join(" and ")}.` : "";
 // };
@@ -149,16 +152,19 @@
 
 //       {requests.map((r) => (
 //         <div key={r._id} className="rounded-2xl border-2 border-brand-200 bg-white p-5 shadow-sm">
-//           <div className="flex items-center gap-3">
-//             <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-brand-100 font-bold">
-//               {r.client.picture ? <img src={r.client.picture} alt="" className="h-full w-full object-cover" /> : r.client.name[0]}
-//             </div>
+//           <div className="mb-3 flex items-center justify-between gap-3">
 //             <div>
-//               <p className="font-bold">{r.client.name} · ★ {r.client.rating || "New"}</p>
-//               <p className="text-sm text-slate-500">{r.client.phone} · {r.pickupDistanceKm} km away</p>
+//               {r.serviceType === "airport" && (
+//                 <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-700">
+//                   <Plane size={12} /> Airport pickup · {r.airport?.name}
+//                 </span>
+//               )}
+//               <p className="text-sm font-semibold text-slate-500">{r.pickupDistanceKm} km from you</p>
 //             </div>
-//             <p className="ml-auto text-2xl font-extrabold text-brand-700">₦{(r.desiredPrice || r.calculatedPrice).toLocaleString()}</p>
+//             <p className="text-2xl font-extrabold text-brand-700">₦{(r.desiredPrice || r.calculatedPrice).toLocaleString()}</p>
 //           </div>
+
+//           <PartyCard person={r.client} role="client" />
 
 //           <p className="mt-3 flex gap-2 text-sm"><MapPin size={16} className="shrink-0 text-brand-600" />{r.pickupAddress}</p>
 //           <p className="flex gap-2 text-sm"><MapPin size={16} className="shrink-0 text-red-500" />{r.destinationAddress}</p>
@@ -171,8 +177,8 @@
 //           </p>
 
 //           {r.bookingFor?.isForSomeoneElse && (
-//             <div className="mt-2 flex items-center gap-3 rounded-xl bg-amber-50 p-3 text-sm">
-//               {r.bookingFor.picture && <img src={r.bookingFor.picture} alt="" className="h-10 w-10 rounded-full object-cover" />}
+//             <div className="mt-3 flex items-center gap-3 rounded-xl bg-amber-50 p-3 text-sm">
+//               <ZoomPhoto src={r.bookingFor.picture} alt={r.bookingFor.name} caption={r.bookingFor.name} className="h-14 w-14 shrink-0 rounded-full bg-amber-100 font-bold">{r.bookingFor.name[0]}</ZoomPhoto>
 //               <p>Booked for <b>{r.bookingFor.name}</b> ({r.bookingFor.relationship}) · {r.bookingFor.phoneNumber} · paid by {r.bookingFor.whoPays}</p>
 //             </div>
 //           )}
@@ -193,19 +199,16 @@
 //   );
 // }
 
-
-
-
-
 // client/src/pages/DriverConsole.jsx
 import { useEffect, useState } from "react";
-import { MapPin, Plane, RefreshCw, Users, Wallet } from "lucide-react";
+import { GraduationCap, MapPin, Plane, RefreshCw, Users, Wallet } from "lucide-react";
 import { api } from "../api.js";
 import { useAuth } from "../App.jsx";
 import { useDriver } from "../context/DriverContext.jsx";
 import { Field, Err } from "../components/ui.jsx";
 import RideTrack from "../components/RideTrack.jsx";
 import PartyCard from "../components/PartyCard.jsx";
+import StudentCard from "../components/StudentCard.jsx";
 import { ZoomPhoto } from "../components/PhotoViewer.jsx";
 
 const RIDE_TYPES = ["economy", "premium", "shared"];
@@ -358,12 +361,17 @@ export default function DriverConsole() {
                   <Plane size={12} /> Airport pickup · {r.airport?.name}
                 </span>
               )}
+              {r.isStudent && <span className="mb-1 mr-1 inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-700"><GraduationCap size={12} /> Student ride</span>}
               <p className="text-sm font-semibold text-slate-500">{r.pickupDistanceKm} km from you</p>
             </div>
-            <p className="text-2xl font-extrabold text-brand-700">₦{(r.desiredPrice || r.calculatedPrice).toLocaleString()}</p>
+            <div className="text-right">
+              <p className="text-2xl font-extrabold text-brand-700">₦{(r.desiredPrice || r.calculatedPrice).toLocaleString()}</p>
+              {r.isStudent && r.normalPrice && <p className="text-xs text-slate-400"><span className="line-through">₦{r.normalPrice.toLocaleString()}</span> · {r.student?.discountPct}% student discount</p>}
+            </div>
           </div>
 
           <PartyCard person={r.client} role="client" />
+          {r.isStudent && r.student && <div className="mt-3"><StudentCard student={r.student} /></div>}
 
           <p className="mt-3 flex gap-2 text-sm"><MapPin size={16} className="shrink-0 text-brand-600" />{r.pickupAddress}</p>
           <p className="flex gap-2 text-sm"><MapPin size={16} className="shrink-0 text-red-500" />{r.destinationAddress}</p>

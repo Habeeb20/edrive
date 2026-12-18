@@ -4,7 +4,7 @@ import User from "../models/User.js";
 import { Invoice } from "../models/Commission.js";
 import { protect, allow, upload } from "../middleware/index.js";
 import { uploadToCloudinary } from "../config/index.js";
-import { getSettings, syncRecent, weekRange } from "../services/commission.js";
+import { getSettings, syncRecent, weekRange, effectiveStudentRate } from "../services/commission.js";
 import { notify } from "../services/notify.js";
 import { forceOffline, emitUser } from "../socket/index.js";
 
@@ -19,6 +19,10 @@ const wrap = (fn) => async (req, res) => {
   }
 };
 const fail = (status, message) => Object.assign(new Error(message), { status });
+const settingsView = (s) => ({
+  commissionRate: s.commissionRate, studentDiscountPct: s.studentDiscountPct, studentCommissionRate: s.studentCommissionRate,
+  studentCommissionEffective: effectiveStudentRate(s), studentRequirePhoneMatch: s.studentRequirePhoneMatch, ...bank(s),
+});
 const bank = (s) => ({ bankName: s.bankName, accountNumber: s.accountNumber, accountName: s.accountName });
 const notifyAdmins = async (type, title, body, data) =>
   (await User.find({ role: "admin" }).select("_id")).forEach((a) => notify(a._id, type, title, body, data));
@@ -34,20 +38,31 @@ const notifyAdmins = async (type, title, body, data) =>
  *     requestBody:
  *       content:
  *         application/json:
- *           schema: {type: object, properties: {commissionRate: {type: number}, bankName: {type: string}, accountNumber: {type: string}, accountName: {type: string}}}
+ *           schema: {type: object, properties: {commissionRate: {type: number}, studentDiscountPct: {type: number, description: "% off the distance fare for verified students (0 to 50)"}, studentCommissionRate: {type: number, nullable: true, description: "driver commission % on student rides; null = same as commissionRate; cannot exceed it"}, studentRequirePhoneMatch: {type: boolean}, bankName: {type: string}, accountNumber: {type: string}, accountName: {type: string}}}
  *     responses: {200: {description: OK}}
  */
 router.get("/settings", wrap(async (_req, res) => {
   const s = await getSettings();
-  res.json({ commissionRate: s.commissionRate, ...bank(s) });
+  res.json(settingsView(s));
 }));
 
 router.put("/settings", allow("admin"), wrap(async (req, res) => {
   const rate = Number(req.body.commissionRate);
   if (!(rate >= 0 && rate <= 100)) throw fail(400, "Commission rate must be between 0 and 100");
   const { bankName = "", accountNumber = "", accountName = "" } = req.body;
-  const s = await (await getSettings()).set({ commissionRate: rate, bankName, accountNumber, accountName }).save();
-  res.json({ commissionRate: s.commissionRate, ...bank(s) });
+  const discount = req.body.studentDiscountPct === undefined ? undefined : Number(req.body.studentDiscountPct);
+  if (discount !== undefined && !(discount >= 0 && discount <= 50)) throw fail(400, "The student discount must be between 0 and 50");
+  const raw = req.body.studentCommissionRate;
+  const studentRate = raw === undefined ? undefined : raw === null || raw === "" ? null : Number(raw);
+  if (studentRate != null && !(studentRate >= 0 && studentRate <= rate)) throw fail(400, `Student commission must be between 0 and the normal rate (${rate}%)`);
+
+  const s = await getSettings();
+  s.set({ commissionRate: rate, bankName, accountNumber, accountName });
+  if (discount !== undefined) s.studentDiscountPct = discount;
+  if (studentRate !== undefined) s.studentCommissionRate = studentRate;
+  if (req.body.studentRequirePhoneMatch !== undefined) s.studentRequirePhoneMatch = !!req.body.studentRequirePhoneMatch;
+  await s.save();
+  res.json(settingsView(s));
 }));
 
 /**
@@ -81,6 +96,7 @@ router.get("/me", allow("driver"), wrap(async (req, res) => {
 
   res.json({
     rate: settings.commissionRate,
+    studentRate: effectiveStudentRate(settings),
     bank: bank(settings),
     forcedOffline: req.user.forcedOffline,
     offlineReason: req.user.offlineReason,

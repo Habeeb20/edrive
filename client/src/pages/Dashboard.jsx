@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  CalendarCheck, Car, ChevronDown, Gift, History, Inbox, KeyRound, LayoutDashboard, LogOut, MapPin, Menu,
+  CalendarCheck, CalendarClock, Car, ChevronDown, Gift, GraduationCap, History, Inbox, KeyRound, LayoutDashboard, ListChecks, LogOut, MapPin, Menu,
   MessageSquare, MoreHorizontal, Navigation, Percent, Plane, Search, ShieldCheck, Truck, UserCheck, UserRound,
   Users as UsersIcon, Wallet, Warehouse, X,
 } from "lucide-react";
@@ -26,6 +26,9 @@ import MyTrucks from "./MyTrucks.jsx";
 import AdminRequests from "./admin/AdminRequest.jsx";
 import AdminCommission from "./admin/AdminCommision.jsx";
 import AdminTrucks from "./admin/AdminTrucks.jsx";
+import ScheduleBrowse from "./ScheduleBrowse.jsx";
+import MySchedules from "./MySchedules.jsx";
+import StudentRide from "./StudentRide.jsx";
 
 // Airport pickup is the same booking screen, with the pickup chosen by state and airport
 const AirportPickup = () => <BookRide mode="airport" />;
@@ -56,15 +59,25 @@ const TRUCK_RENTAL = G("truck-rental", "Truck rental", Truck, [
   T("trucks", "My listed trucks", Warehouse, MyTrucks),
 ]);
 
+
+const SCHEDULED = G("scheduled", "Scheduled rides", CalendarClock, [
+  T("schedules", "Find a scheduled ride", Search, ScheduleBrowse),
+  T("my-schedules", "My posted rides & requests", ListChecks, MySchedules),
+]);
+
 const TABS = {
   client: [
     T("overview", "Overview", LayoutDashboard, Overviews),
     G("rides", "Rides", Car, [
       T("book", "Book a ride", MapPin, BookRide),
+   
+      T("student", "Student ride (discounted fares)", GraduationCap, StudentRide),
       T("airport", "Airport pickup (choose state & airport)", Plane, AirportPickup),
       T("rides", "My ride history", History, RideHistory),
     ]),
+      SCHEDULED,
     TRUCK_RENTAL,
+  
     ...common,
   ],
   driver: [
@@ -74,13 +87,17 @@ const TABS = {
       T("trips", "My trip history", History, RideHistory),
       T("dues", "Weekly commission dues", Wallet, DriverEarnings),
     ]),
+        SCHEDULED,
     TRUCK_RENTAL,
+
     ...common,
   ],
   agent: [
     T("overview", "Overview", LayoutDashboard, Overviews),
     T("drivers", "Drivers I onboarded", UsersIcon, Drivers),
+        SCHEDULED,
     TRUCK_RENTAL,
+
     ...common,
   ],
   admin: [
@@ -252,3 +269,21 @@ export default function Dashboard() {
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

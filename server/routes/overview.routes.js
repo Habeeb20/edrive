@@ -7,7 +7,7 @@ import { Truck, Rental } from "../models/Fleet.js";
 import { Invoice } from "../models/Commission.js";
 import { protect } from "../middleware/index.js";
 import { online } from "../socket/index.js";
-import { getSettings, weekRange } from "../services/commission.js";
+import { getSettings, weekRange, effectiveStudentRate } from "../services/commission.js";
 
 const router = Router();
 router.use(protect);
@@ -100,7 +100,7 @@ const driverOverview = async (u, days, since) => {
     Ride.aggregate([{ $match: finished }, { $group: { _id: "$serviceType", value: { $sum: "$finalPrice" } } }]),
     Ride.aggregate([{ $match: { ...mine, driverRating: { $gte: 1 } } }, { $group: { _id: "$driverRating", n: { $sum: 1 } } }]),
     Ride.aggregate([{ $match: { "driverInteractions.driverId": u._id } }, { $unwind: "$driverInteractions" }, { $match: { "driverInteractions.driverId": u._id } }, { $group: { _id: "$driverInteractions.action", n: { $sum: 1 } } }]),
-    Ride.aggregate([{ $match: { ...finished, rideEndTime: { $gte: start, $lt: end } } }, { $group: { _id: null, rides: { $sum: 1 }, gross: { $sum: "$finalPrice" } } }]),
+    Ride.aggregate([{ $match: { ...finished, rideEndTime: { $gte: start, $lt: end } } }, { $group: { _id: null, rides: { $sum: 1 }, gross: { $sum: "$finalPrice" }, studentGross: sumIf({ $eq: ["$isStudent", true] }, "$finalPrice") } }]),
     getSettings(),
     Invoice.aggregate([{ $match: { driver: u._id, status: "unpaid", weekEnd: { $lte: new Date() } } }, { $group: { _id: null, n: { $sum: "$amountDue" } } }]),
     truckBlock(u._id, since),
@@ -109,7 +109,7 @@ const driverOverview = async (u, days, since) => {
   const t = first(totals), o = Object.fromEntries(offers.map((x) => [x._id, x.n]));
   const responded = (o.accepted || 0) + (o.negotiated || 0) + (o.rejected || 0);
   const ratingCount = stars.reduce((a, s) => a + s.n, 0);
-  const gross = first(week).gross || 0;
+  const gross = first(week).gross || 0, studentGross = first(week).studentGross || 0;
   return {
     totals: { trips: t.trips || 0, earnings: t.earnings || 0, km: Math.round(t.km || 0), airport: t.airport || 0, cancelled: t.cancelled || 0 },
     series: timeline(days, [byDay, { trips: "trips", earnings: "earnings" }]),
@@ -118,7 +118,7 @@ const driverOverview = async (u, days, since) => {
     rating: u.ratings, ratingCount,
     offers: { accepted: o.accepted || 0, negotiated: o.negotiated || 0, rejected: o.rejected || 0 },
     acceptance: responded ? Math.round((((o.accepted || 0) + (o.negotiated || 0)) / responded) * 100) : null,
-    commission: { rate: settings.commissionRate, weekRides: first(week).rides || 0, weekGross: gross, weekDue: Math.round((gross * settings.commissionRate) / 100), overdue: first(overdue).n || 0 },
+    commission: { rate: settings.commissionRate, weekRides: first(week).rides || 0, weekGross: gross, weekDue: Math.round(((gross - studentGross) * settings.commissionRate + studentGross * effectiveStudentRate(settings)) / 100), overdue: first(overdue).n || 0 },
     status: { online: online.has(String(u._id)), forcedOffline: u.forcedOffline, offlineReason: u.offlineReason, approvedTypes: u.rideTypeRequest?.status === "approved" ? u.rideTypeRequest.approvedTypes : [], verified: u.verified },
     truck, recent,
   };

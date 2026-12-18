@@ -1,12 +1,16 @@
+
+
+
+
 // // client/src/pages/RideHistory.jsx : "My rides" (client) and "Trips" (driver)
 // import { useEffect, useState } from "react";
-// import { Car, ChevronRight } from "lucide-react";
+// import { Car, ChevronRight, Plane } from "lucide-react";
 // import { api } from "../api.js";
 // import { useAuth } from "../App.jsx";
-// import RideDetail from "../components/RideDetails.jsx"
-
+// import RideDetail from "../components/RideDetails.jsx";
 // import { RideStatus, fmtDate, fmtTime, naira } from "../components/rideUi.jsx";
 
+// const SERVICES = [["", "All services"], ["ride", "Rides"], ["airport", "Airport pickups"]];
 // const FILTERS = [["", "All"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["in_progress", "In progress"]];
 
 // const Stat = ({ label, value }) => (
@@ -21,6 +25,7 @@
 //   const isDriver = user.role === "driver";
 
 //   const [status, setStatus] = useState("");
+//   const [service, setService] = useState("");
 //   const [data, setData] = useState({ rides: [], page: 1, pages: 1, summary: null });
 //   const [loading, setLoading] = useState(true);
 //   const [err, setErr] = useState("");
@@ -30,14 +35,14 @@
 //     setLoading(true);
 //     setErr("");
 //     try {
-//       const d = await api(`/trips?page=${page}${status ? `&status=${status}` : ""}`);
+//       const d = await api(`/trips?page=${page}${status ? `&status=${status}` : ""}${service ? `&serviceType=${service}` : ""}`);
 //       setData((cur) => ({ ...d, rides: page > 1 ? [...cur.rides, ...d.rides] : d.rides }));
 //     } catch (x) {
 //       setErr(x.message);
 //     }
 //     setLoading(false);
 //   };
-//   useEffect(() => { load(1); }, [status]);
+//   useEffect(() => { load(1); }, [status, service]);
 
 //   const s = data.summary;
 
@@ -58,6 +63,15 @@
 //         {FILTERS.map(([v, l]) => (
 //           <button key={v} onClick={() => setStatus(v)}
 //             className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${status === v ? "border-brand-600 bg-brand-600 text-white" : "border-slate-200 bg-white"}`}>
+//             {l}
+//           </button>
+//         ))}
+//       </div>
+
+//       <div className="flex flex-wrap gap-2">
+//         {SERVICES.map(([v, l]) => (
+//           <button key={v} onClick={() => setService(v)}
+//             className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${service === v ? "border-sky-600 bg-sky-600 text-white" : "border-slate-200 bg-white"}`}>
 //             {l}
 //           </button>
 //         ))}
@@ -84,6 +98,7 @@
 //                   <p className="text-slate-500">{fmtTime(r.createdAt)}</p>
 //                 </div>
 //                 <div className="min-w-0 flex-1 text-sm">
+//                   {r.serviceType === "airport" && <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-bold text-sky-700"><Plane size={11} /> Airport pickup</span>}
 //                   <p className="truncate"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-brand-600" />{r.pickupAddress}</p>
 //                   <p className="truncate"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-red-500" />{r.destinationAddress}</p>
 //                   <p className="mt-1 flex items-center gap-2 text-xs text-slate-500">
@@ -115,10 +130,6 @@
 
 
 
-
-
-
-
 // client/src/pages/RideHistory.jsx : "My rides" (client) and "Trips" (driver)
 import { useEffect, useState } from "react";
 import { Car, ChevronRight, Plane } from "lucide-react";
@@ -127,7 +138,7 @@ import { useAuth } from "../App.jsx";
 import RideDetail from "../components/RideDetails.jsx";
 import { RideStatus, fmtDate, fmtTime, naira } from "../components/rideUi.jsx";
 
-const SERVICES = [["", "All services"], ["ride", "Rides"], ["airport", "Airport pickups"]];
+const SERVICES = [["", "All services"], ["ride", "Rides"], ["airport", "Airport pickups"], ["student", "Student rides"]];
 const FILTERS = [["", "All"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["in_progress", "In progress"]];
 
 const Stat = ({ label, value }) => (
@@ -152,7 +163,7 @@ export default function RideHistory() {
     setLoading(true);
     setErr("");
     try {
-      const d = await api(`/trips?page=${page}${status ? `&status=${status}` : ""}${service ? `&serviceType=${service}` : ""}`);
+      const d = await api(`/trips?page=${page}${status ? `&status=${status}` : ""}${service === "student" ? "&student=1" : service ? `&serviceType=${service}` : ""}`);
       setData((cur) => ({ ...d, rides: page > 1 ? [...cur.rides, ...d.rides] : d.rides }));
     } catch (x) {
       setErr(x.message);
@@ -216,6 +227,7 @@ export default function RideHistory() {
                 </div>
                 <div className="min-w-0 flex-1 text-sm">
                   {r.serviceType === "airport" && <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-bold text-sky-700"><Plane size={11} /> Airport pickup</span>}
+                  {r.isStudent && <span className="mb-1 ml-1 inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-bold text-sky-700">🎓 Student</span>}
                   <p className="truncate"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-brand-600" />{r.pickupAddress}</p>
                   <p className="truncate"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-red-500" />{r.destinationAddress}</p>
                   <p className="mt-1 flex items-center gap-2 text-xs text-slate-500">

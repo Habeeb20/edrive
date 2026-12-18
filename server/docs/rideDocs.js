@@ -1,3 +1,6 @@
+
+
+
 // // server/docs/rideDocs.js : Swagger paths for the ride system (used by the mobile app too)
 // const sec = [{ bearerAuth: [] }];
 // const P = (name) => ({ in: "path", name, required: true, schema: { type: "string" } });
@@ -10,7 +13,9 @@
 //   "/geo/place/{id}": op("get", "Geo", "Resolve a suggestion to address + coordinates (ends the billing session)", { params: [P("id"), Q("session")] }),
 //   "/geo/reverse": op("get", "Geo", "Coordinates to address (free Nominatim, cached) used to prefill current location", { params: [Q("lat"), Q("lng")] }),
 //   "/geo/quote": op("post", "Geo", "Distance, minutes, polyline and fare at ₦400/km, plus allowed price band (±30%)", { b: { pickup: "object", destination: "object" } }),
-//   "/rides": op("post", "Rides", "Book a ride (client, liveness required). multipart: picture is optional and goes to Cloudinary.", { type: "multipart/form-data", b: { pickupAddress: "string", pickupLat: "number", pickupLng: "number", destinationAddress: "string", destLat: "number", destLng: "number", desiredPrice: "number", passengerNum: "number", rideOption: "string", paymentMethod: "string", forSomeoneElse: "boolean", bookingName: "string", bookingPhone: "string", bookingRelationship: "string", whoPays: "string", picture: "file" } }),
+//   "/geo/airports": op("get", "Geo", "Airport pickup: all airports by state (local data, free)"),
+//   "/geo/airport": op("get", "Geo", "Airport pickup: coordinates for one airport (cached). Then call /geo/quote as for a normal ride.", { params: [Q("state"), Q("name")] }),
+//   "/rides": op("post", "Rides", "Book a ride or an AIRPORT PICKUP (serviceType=airport + airportState + airportName; the server resolves the pickup coordinates itself). Client, liveness required. multipart: picture is optional and goes to Cloudinary.", { type: "multipart/form-data", b: { pickupAddress: "string", pickupLat: "number", pickupLng: "number", destinationAddress: "string", destLat: "number", destLng: "number", desiredPrice: "number", passengerNum: "number", rideOption: "string", paymentMethod: "string", serviceType: "string", airportState: "string", airportName: "string", forSomeoneElse: "boolean", bookingName: "string", bookingPhone: "string", bookingRelationship: "string", whoPays: "string", picture: "file" } }),
 //   "/rides/active": op("get", "Rides", "My current ride, if any"),
 //   "/rides/{id}": op("get", "Rides", "Ride with populated client, driver and driver offers", { params: id }),
 //   "/rides/{id}/messages": op("get", "Rides", "Chat history", { params: id }),
@@ -44,9 +49,6 @@
 
 
 
-
-
-
 // server/docs/rideDocs.js : Swagger paths for the ride system (used by the mobile app too)
 const sec = [{ bearerAuth: [] }];
 const P = (name) => ({ in: "path", name, required: true, schema: { type: "string" } });
@@ -61,7 +63,7 @@ export const ridePaths = {
   "/geo/quote": op("post", "Geo", "Distance, minutes, polyline and fare at ₦400/km, plus allowed price band (±30%)", { b: { pickup: "object", destination: "object" } }),
   "/geo/airports": op("get", "Geo", "Airport pickup: all airports by state (local data, free)"),
   "/geo/airport": op("get", "Geo", "Airport pickup: coordinates for one airport (cached). Then call /geo/quote as for a normal ride.", { params: [Q("state"), Q("name")] }),
-  "/rides": op("post", "Rides", "Book a ride or an AIRPORT PICKUP (serviceType=airport + airportState + airportName; the server resolves the pickup coordinates itself). Client, liveness required. multipart: picture is optional and goes to Cloudinary.", { type: "multipart/form-data", b: { pickupAddress: "string", pickupLat: "number", pickupLng: "number", destinationAddress: "string", destLat: "number", destLng: "number", desiredPrice: "number", passengerNum: "number", rideOption: "string", paymentMethod: "string", serviceType: "string", airportState: "string", airportName: "string", forSomeoneElse: "boolean", bookingName: "string", bookingPhone: "string", bookingRelationship: "string", whoPays: "string", picture: "file" } }),
+  "/rides": op("post", "Rides", "Book a ride or an AIRPORT PICKUP (serviceType=airport + airportState + airportName; the server resolves the pickup coordinates itself). Client, liveness required. multipart: picture is optional and goes to Cloudinary.", { type: "multipart/form-data", b: { pickupAddress: "string", pickupLat: "number", pickupLng: "number", destinationAddress: "string", destLat: "number", destLng: "number", desiredPrice: "number", passengerNum: "number", rideOption: "string", paymentMethod: "string", student: "boolean", serviceType: "string", airportState: "string", airportName: "string", forSomeoneElse: "boolean", bookingName: "string", bookingPhone: "string", bookingRelationship: "string", whoPays: "string", picture: "file" } }),
   "/rides/active": op("get", "Rides", "My current ride, if any"),
   "/rides/{id}": op("get", "Rides", "Ride with populated client, driver and driver offers", { params: id }),
   "/rides/{id}/messages": op("get", "Rides", "Chat history", { params: id }),

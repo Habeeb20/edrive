@@ -1,3 +1,7 @@
+
+
+
+
 // // client/src/components/RideDetail.jsx : everything about one trip, in a dialog
 // import { useEffect, useState } from "react";
 // import { X } from "lucide-react";
@@ -67,6 +71,7 @@
 //                 <Row label="Actual trip time">{ride.rideDuration != null && `${ride.rideDuration} min`}</Row>
 //                 <Row label="Started">{ride.rideStartTime && `${fmtDate(ride.rideStartTime)}, ${fmtTime(ride.rideStartTime)}`}</Row>
 //                 <Row label="Ended">{ride.rideEndTime && `${fmtDate(ride.rideEndTime)}, ${fmtTime(ride.rideEndTime)}`}</Row>
+//                 <Row label="Service">{ride.serviceType === "airport" ? `Airport pickup · ${ride.airport?.name}` : "Ride"}</Row>
 //                 <Row label="Ride type"><span className="capitalize">{ride.rideOption}</span></Row>
 //                 <Row label="Passengers">{ride.passengerNum}</Row>
 //               </div>
@@ -130,19 +135,13 @@
 
 
 
-
-
-
-
-
-
-
 // client/src/components/RideDetail.jsx : everything about one trip, in a dialog
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { api } from "../api.js";
 import RideMap, { decodePolyline } from "./RideMap.jsx";
 import PartyCard from "./PartyCard.jsx";
+import StudentCard from "./StudentCard.jsx";
 import { RideStatus, Stars, fmtDate, fmtTime, naira } from "./rideUi.jsx";
 
 const Section = ({ title, children }) => (
@@ -206,14 +205,16 @@ export default function RideDetail({ rideId, role, onClose }) {
                 <Row label="Actual trip time">{ride.rideDuration != null && `${ride.rideDuration} min`}</Row>
                 <Row label="Started">{ride.rideStartTime && `${fmtDate(ride.rideStartTime)}, ${fmtTime(ride.rideStartTime)}`}</Row>
                 <Row label="Ended">{ride.rideEndTime && `${fmtDate(ride.rideEndTime)}, ${fmtTime(ride.rideEndTime)}`}</Row>
-                <Row label="Service">{ride.serviceType === "airport" ? `Airport pickup · ${ride.airport?.name}` : "Ride"}</Row>
+                <Row label="Service">{ride.serviceType === "airport" ? `Airport pickup · ${ride.airport?.name}` : ride.isStudent ? "Student ride" : "Ride"}</Row>
                 <Row label="Ride type"><span className="capitalize">{ride.rideOption}</span></Row>
                 <Row label="Passengers">{ride.passengerNum}</Row>
               </div>
             </Section>
 
             <Section title="Fare and payment">
-              <Row label="Calculated fare">{naira(ride.calculatedPrice)}</Row>
+              {ride.isStudent && <Row label="Normal fare"><span className="text-slate-400 line-through">{naira(ride.normalPrice)}</span></Row>}
+              {ride.isStudent && <Row label={`Student discount (${ride.student?.discountPct}%)`}>{`−${naira(ride.student?.discountAmount)}`}</Row>}
+              <Row label={ride.isStudent ? "Student fare" : "Calculated fare"}>{naira(ride.calculatedPrice)}</Row>
               <Row label="Preferred price">{ride.desiredPrice && naira(ride.desiredPrice)}</Row>
               <Row label={ride.status === "completed" ? (isClient ? "You paid" : "You earned") : "Agreed fare"} strong>{ride.finalPrice && naira(ride.finalPrice)}</Row>
               <Row label="Payment method"><span className="capitalize">{ride.paymentMethod}</span></Row>
@@ -222,6 +223,8 @@ export default function RideDetail({ rideId, role, onClose }) {
             </Section>
 
             {other && <Section title={isClient ? "Your driver" : "Your rider"}><PartyCard person={other} role={isClient ? "driver" : "client"} /></Section>}
+
+            {!isClient && ride.isStudent && ride.student && <Section title="Student details"><StudentCard student={ride.student} /></Section>}
 
             {b?.isForSomeoneElse && (
               <Section title="Booked for someone else">

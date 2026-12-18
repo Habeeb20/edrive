@@ -43,6 +43,9 @@
 // export default mongoose.model("Ride", rideSchema);
 
 
+
+
+
 // server/models/Ride.js
 import mongoose from "mongoose";
 const { Schema } = mongoose;
@@ -55,6 +58,12 @@ const rideSchema = new Schema({
   lga: String,
   serviceType: { type: String, enum: ["ride", "airport"], default: "ride", index: true },
   airport: { state: String, stateLabel: String, name: String }, // set for airport pickups
+  isStudent: { type: Boolean, default: false, index: true },
+    normalPrice: Number,
+      student: { // snapshot of the verified student card at booking time
+    cardLast4: String, fullName: String, institution: String, department: String, matricNumber: String, level: String,
+    photo: String, expiresAt: Date, discountPct: Number, discountAmount: Number, phoneMatches: Boolean,
+  },
   calculatedPrice: { type: Number, required: true }, desiredPrice: Number, finalPrice: Number,
   passengerNum: { type: Number, default: 1, min: 1, max: 8 },
   distance: { type: Number, required: true }, durationMin: Number, polyline: String,
@@ -88,3 +97,36 @@ const rideSchema = new Schema({
   status: { type: String, enum: ["pending", "negotiating", "assigned", "in_progress", "completed", "cancelled"], default: "pending", index: true },
 }, { timestamps: true });
 export default mongoose.model("Ride", rideSchema);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

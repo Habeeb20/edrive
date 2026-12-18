@@ -16,6 +16,20 @@ const userSchema = new mongoose.Schema({
   onboardingComplete: { type: Boolean, default: false },
   // common profile
   gender: { type: String, enum: ["male", "female"] },
+   student: {
+    cardNumber: { type: String, unique: true, sparse: true },
+    cardId: String,
+    fullName: String,
+    institution: String,
+    department: String,
+    matricNumber: String,
+    level: String,
+    graduationYear: Number,
+    photo: String,
+    expiresAt: Date,
+    phoneMatches: Boolean,
+    verifiedAt: Date,
+  },
   location: Object,
   profilePicture: String,
   // referral + loyalty

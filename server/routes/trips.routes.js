@@ -93,10 +93,6 @@
 
 
 
-
-
-
-
 // server/routes/trips.js : ride history and full trip details for clients and drivers
 import { Router } from "express";
 import Ride from "../models/Ride.js";
@@ -140,7 +136,7 @@ router.get("/", allow("client", "driver"), wrap(async (req, res) => {
   const role = req.user.role;                       // "client" | "driver" (same names as the Ride fields)
   const other = role === "client" ? "driver" : "client";
   const mine = { [role]: req.user._id };
-  const filter = { ...mine, ...(req.query.status && { status: req.query.status }), ...(req.query.serviceType && { serviceType: req.query.serviceType }) };
+  const filter = { ...mine, ...(req.query.status && { status: req.query.status }), ...(req.query.serviceType && { serviceType: req.query.serviceType }), ...(req.query.student === "1" && { isStudent: true }) };
   const limit = Math.min(50, Number(req.query.limit) || 15);
   const page = Math.max(1, Number(req.query.page) || 1);
   const done = (field) => ({ $cond: [{ $eq: ["$status", "completed"] }, field, 0] });
